@@ -103,8 +103,18 @@ Workbench 解决「**跑得起来**」（环境、依赖、权限），Skills �
 
 ## Security
 
-No credentials or personal data are committed here. Personal emails and local
-paths inside the bundled scripts are placeholders (`user@example.com`).
+No credentials or personal data are committed here.
+
+Public-release sanitization:
+
+- Company and entity names are replaced with generic examples (`Example Company`).
+- DocuSign account / template IDs are placeholders (`REPLACE_WITH_TEMPLATE_ID`,
+  `YOUR_DOCUSIGN_ACCOUNT_ID`) — set them via env vars or your own config.
+- Sample personal data (ID numbers, bank accounts, phone numbers) are dummy zeros.
+- The internal FX endpoint is no longer hardcoded; set `WORKBENCH_FX_INTERNAL_URL`
+  if you need it.
+- Flask session key is generated at runtime; set `WORKBENCH_SECRET_KEY` to persist it.
+- `wk/data/` is never committed and is **not** included in release archives.
 
 ## License
 

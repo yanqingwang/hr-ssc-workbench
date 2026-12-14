@@ -1,0 +1,18 @@
+# ===== Portable Python runtime (only shipped in the release archive) =====
+_runtime/
+
+# ===== Runtime data & profiles (never commit HR/personal data) =====
+wk/data/
+wk/data_backup*/
+profile.json
+_app/data/
+
+# ===== Caches / artifacts =====
+__pycache__/
+*.pyc
+*.db
+*.log
+*.7z
+*.bak
+last_workbook.json
+workdir.json

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="classic">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Script Workbench</title>
+<style>
+/* ===== Theme variables (switchable via data-theme on <html>) ===== */
+:root, [data-theme="classic"] {
+  --wb-bg:#f0f2f5; --wb-fg:#1a1a2e;
+  --wb-sidebar:#1a1a2e; --wb-sidebar-fg:#ffffff;
+  --wb-sidebar-muted:rgba(255,255,255,.65);
+  --wb-sidebar-hover:rgba(255,255,255,.08);
+  --wb-accent:#e94560; --wb-card:#ffffff; --wb-border:#e0e4e8; --wb-border-light:#f0f0f0;
+  --wb-primary:#1a1a2e; --wb-input-focus:#1a1a2e;
+  --wb-nav-active-border:#e94560;
+  --wb-btn-fg:#ffffff; --wb-logo-bg:#ffffff;
+  --wb-script-header-bg:#fafbfc; --wb-script-header-border:#e8ecf0; --wb-script-header-hover:#f0f2f5;
+  --wb-row-hover:#f8f9fa; --wb-outline-fg:#444444;
+  --wb-badge-bg:#e8ecf0; --wb-badge-fg:#888888;
+  --wb-modal-bg:#ffffff; --wb-runs-bg:#fafafa; --wb-input-border:#d0d5dd;
+  --wb-tab-fg:#888888; --wb-tab-hover:#333333; --wb-muted-fg:#888888;
+  --wb-label-fg:#444444; --wb-help-fg:#999999;
+}
+[data-theme="tech"] {
+  --wb-bg:#0b1220; --wb-fg:#dbeeff;
+  --wb-sidebar:#0d1b2a; --wb-sidebar-fg:#7fe7ff;
+  --wb-sidebar-muted:rgba(127,231,255,.6);
+  --wb-sidebar-hover:rgba(0,212,255,.14);
+  --wb-accent:#00d4ff; --wb-card:#10243a; --wb-border:#16324d; --wb-border-light:#16324d;
+  --wb-primary:#00b4d8; --wb-input-focus:#00d4ff;
+  --wb-nav-active-border:#00d4ff;
+  --wb-btn-fg:#04161f; --wb-logo-bg:transparent;
+  --wb-script-header-bg:#13283d; --wb-script-header-border:#1d3a55; --wb-script-header-hover:#1a3650;
+  --wb-row-hover:#16324d; --wb-outline-fg:#9fd6e8;
+  --wb-badge-bg:#16324d; --wb-badge-fg:#9fd6e8;
+  --wb-modal-bg:#0d1b2a; --wb-runs-bg:#0d1b2a; --wb-input-border:#2a4a66;
+  --wb-tab-fg:#7fa8c0; --wb-tab-hover:#dbeeff; --wb-muted-fg:#7fa8c0;
+  --wb-label-fg:#b9d6e6; --wb-help-fg:#7fa8c0;
+}
+[data-theme="commercial"] {
+  --wb-bg:#eef2f7; --wb-fg:#1c2b3a;
+  --wb-sidebar:#102a43; --wb-sidebar-fg:#ffffff;
+  --wb-sidebar-muted:rgba(255,255,255,.7);
+  --wb-sidebar-hover:rgba(200,162,74,.18);
+  --wb-accent:#c8a24a; --wb-card:#ffffff; --wb-border:#dbe3ec; --wb-border-light:#e8ecf0;
+  --wb-primary:#102a43; --wb-input-focus:#c8a24a;
+  --wb-nav-active-border:#c8a24a;
+  --wb-btn-fg:#ffffff; --wb-logo-bg:#ffffff;
+  --wb-script-header-bg:#fbfcfe; --wb-script-header-border:#e6ebf1; --wb-script-header-hover:#f2f5f9;
+  --wb-row-hover:#f4f6f9; --wb-outline-fg:#33475c;
+  --wb-badge-bg:#eef1f5; --wb-badge-fg:#6b7785;
+  --wb-modal-bg:#ffffff; --wb-runs-bg:#fafafa; --wb-input-border:#d0d5dd;
+  --wb-tab-fg:#627184; --wb-tab-hover:#1c2b3a; --wb-muted-fg:#627184;
+  --wb-label-fg:#33475c; --wb-help-fg:#8a96a3;
+}
+/* Folder description cards also follow the theme in Tech (dark doc surface). */
+[data-theme="tech"] .folder-desc{
+  --d-bg:#0d1b2a; --d-surface:#10243a; --d-fg:#cfe8f5; --d-muted:#7fa8c0;
+  --d-border:#16324d; --d-accent:#00d4ff; --d-accent-soft:rgba(0,212,255,.14);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--wb-bg);color:var(--wb-fg);min-height:100vh;transition:background .2s,color .2s}
+.sidebar{width:220px;background:var(--wb-sidebar);color:var(--wb-sidebar-fg);padding:16px 0;flex-shrink:0;overflow-y:auto;transition:background .2s,color .2s}
+.sidebar h2{padding:0 16px 16px;font-size:15px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px}
+.sidebar h2 img{width:24px;height:24px;border-radius:5px;flex-shrink:0;background:var(--wb-logo-bg)}
+.sidebar nav a{display:block;padding:10px 16px;color:var(--wb-sidebar-muted);text-decoration:none;font-size:13px;transition:all .15s;border-left:3px solid transparent}
+.sidebar nav a:hover,.sidebar nav a.active{background:var(--wb-sidebar-hover);color:var(--wb-sidebar-fg);border-left-color:var(--wb-nav-active-border)}
+.content{flex:1;padding:20px 28px;overflow-y:auto;min-width:0}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.header h1{font-size:20px}
+.card{background:var(--wb-card);border-radius:8px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:14px;transition:background .2s}
+.card h3{font-size:12px;color:var(--wb-muted-fg);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 10px;border-bottom:2px solid var(--wb-border);color:var(--wb-muted-fg);font-weight:600;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--wb-border-light)}
+tr:hover td{background:var(--wb-row-hover)}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:10px;font-weight:600}
+.badge-completed{background:#e8f5e9;color:#2e7d32}
+.badge-voided{background:#fce4ec;color:#c62828}
+.btn{padding:6px 14px;border:none;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:4px}
+.btn-primary{background:var(--wb-primary);color:var(--wb-btn-fg)}
+.btn-primary:hover{opacity:.85}
+.btn-outline{background:transparent;border:1px solid var(--wb-input-border);color:var(--wb-outline-fg)}
+.btn-outline:hover{background:#f5f5f5}
+.btn-danger{background:#dc2626;color:#fff}
+.btn-success{background:#059669;color:#fff}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{padding:6px 10px;border:1px solid var(--wb-input-border);border-radius:5px;font-size:12px;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--wb-input-focus)}
+label{display:block;font-size:12px;font-weight:500;color:var(--wb-label-fg);margin-bottom:3px}
+.form-row{display:flex;gap:10px;margin-bottom:8px;align-items:flex-end;flex-wrap:wrap}
+.form-row>*{flex:1;min-width:120px}
+.output-window{background:#1e1e1e;color:#d4d4d4;border-radius:5px;padding:10px;font-family:'Cascadia Code','Fira Code',monospace;font-size:11px;max-height:350px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;line-height:1.5;margin-top:8px;display:none}
+.output-window.show{display:block}
+.output-window .exit{color:#89d185;font-weight:600}
+.output-window .error{color:#f48771}
+.schedule-form{background:var(--wb-card);border-radius:8px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:14px;transition:background .2s}
+.task-item{background:var(--wb-card);border-radius:6px;padding:12px 14px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:background .2s}
+.task-item .info{flex:1;min-width:200px}
+.task-item .name{font-weight:600;font-size:13px}
+.task-item .meta{font-size:11px;color:var(--wb-muted-fg);margin-top:1px}
+.task-item .actions{display:flex;gap:4px}
+.srv-info{font-size:12px}
+.srv-info td{padding:6px 10px;border-bottom:1px solid var(--wb-border-light)}
+.srv-info td:first-child{font-weight:500;color:var(--wb-label-fg);width:160px}
+.srv-info .val{font-family:'Cascadia Code',monospace;font-size:11px;word-break:break-all}
+.tab-bar{display:flex;gap:2px;margin-bottom:14px;border-bottom:2px solid var(--wb-border)}
+.tab-btn{padding:7px 16px;font-size:13px;font-weight:500;cursor:pointer;color:var(--wb-tab-fg);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none}
+.tab-btn:hover{color:var(--wb-tab-hover)}
+.tab-btn.active{color:var(--wb-primary);border-bottom-color:var(--wb-primary)}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+.arg-row{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start;flex-wrap:wrap}
+.arg-row>label{min-width:110px;font-size:12px;font-weight:500;padding-top:5px;color:var(--wb-label-fg)}
+.arg-row .wrap{flex:1;min-width:160px}
+.arg-row .help{font-size:10px;color:var(--wb-help-fg);margin-top:1px}
+.checkbox-row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.script-card{background:var(--wb-card);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.06);margin-bottom:8px;overflow:hidden;transition:background .2s}
+.folder-head{padding:10px 14px;margin:6px 0 2px;cursor:pointer;display:flex;align-items:center;gap:6px;background:var(--wb-sidebar);color:var(--wb-sidebar-fg);border-radius:6px;font-size:13px;font-weight:600;user-select:none;transition:background .2s,color .2s}
+.folder-head:hover{opacity:.92}
+.folder-head .badge{font-size:10px;font-weight:600}
+.folder-body{margin:0 0 4px 10px;border-left:2px solid #e2e6ea;padding-left:10px}
+.folder-empty{font-size:12px;color:var(--wb-muted-fg);padding:6px 0}
+.folder-desc{--d-bg:#fbfcfe;--d-surface:#ffffff;--d-fg:#232733;--d-muted:#6b7280;--d-border:#e6e9ef;--d-accent:#2f6fed;--d-accent-soft:rgba(47,111,237,.10);background:var(--d-bg);border:1px solid var(--d-border);border-left:3px solid var(--d-accent);border-radius:8px;padding:14px 16px;margin:8px 0 12px;font-size:13px;line-height:1.65;color:var(--d-fg);overflow-wrap:anywhere}
+.folder-desc>:first-child{margin-top:0}
+.folder-desc>:last-child{margin-bottom:0}
+.folder-desc h1,.folder-desc h2,.folder-desc h3{line-height:1.3;color:var(--d-fg);font-weight:650}
+.folder-desc h1{font-size:17px;margin:14px 0 8px;letter-spacing:-.01em}
+.folder-desc h2{font-size:14.5px;margin:14px 0 6px}
+.folder-desc h3{font-size:13px;margin:12px 0 5px}
+.folder-desc p{margin:7px 0;color:var(--d-fg)}
+.folder-desc a{color:var(--d-accent);text-decoration:none;border-bottom:1px solid var(--d-accent-soft)}
+.folder-desc a:hover{text-decoration:underline}
+.folder-desc ul,.folder-desc ol{margin:7px 0;padding-left:22px}
+.folder-desc li{margin:3px 0}
+.folder-desc li::marker{color:var(--d-accent)}
+.folder-desc code{background:var(--d-accent-soft);color:var(--d-accent);padding:1.5px 6px;border-radius:5px;font-size:11.5px;font-family:Consolas,Menlo,monospace}
+.folder-desc pre{background:#1a1a2e;color:#e6e6e6;padding:12px 14px;border-radius:8px;overflow:auto;font-size:11.5px;line-height:1.5;font-family:Consolas,Menlo,monospace;margin:8px 0}
+.folder-desc pre code{background:none;padding:0;color:inherit}
+.folder-desc hr{border:none;border-top:1px solid var(--d-border);margin:12px 0}
+.folder-desc blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--d-border);color:var(--d-muted);background:var(--d-surface);border-radius:0 6px 6px 0}
+.folder-desc table{border-collapse:collapse;margin:10px 0;font-size:12px;width:100%;overflow:hidden;border-radius:6px}
+.folder-desc th,.folder-desc td{border:1px solid var(--d-border);padding:6px 10px;text-align:left;vertical-align:top}
+.folder-desc th{background:var(--d-accent-soft);color:var(--d-accent);font-weight:650}
+.folder-desc tbody tr:nth-child(even){background:var(--d-surface)}
+.folder-desc tbody tr:hover{background:var(--d-accent-soft)}
+.script-header{padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--wb-script-header-bg);border-bottom:1px solid var(--wb-script-header-border);transition:background .1s;font-size:13px;font-weight:600}
+.script-header:hover{background:var(--wb-script-header-hover)}
+.script-header .badge{font-size:10px;color:var(--wb-badge-fg);background:var(--wb-badge-bg);padding:1px 8px;border-radius:8px}
+.script-body{padding:12px 14px;display:none}
+.script-card.open .script-body{display:block}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-box{background:var(--wb-modal-bg);border-radius:10px;padding:20px;width:90%;max-width:520px;max-height:80vh;overflow-y:auto;box-shadow:0 20px 40px rgba(0,0,0,.2)}
+.modal-box h3{font-size:15px;margin-bottom:12px}
+.log-view{background:#1e1e1e;color:#d4d4d4;border-radius:4px;padding:8px;font-family:'Cascadia Code',monospace;font-size:11px;max-height:180px;overflow-y:auto;white-space:pre-wrap;margin-top:4px;display:none}
+.log-view.show{display:block}
+.runs-window{display:none;background:var(--wb-runs-bg);border:1px solid var(--wb-border);border-radius:4px;padding:8px 10px;font-size:11px;color:var(--wb-fg);max-height:220px;overflow-y:auto;margin-top:6px}
+.empty{text-align:center;padding:24px;color:var(--wb-muted-fg);font-size:13px}
+.loading{display:inline-block;width:12px;height:12px;border:2px solid #ddd;border-top-color:var(--wb-accent);border-radius:50%;animation:spin .6s linear infinite;margin-right:4px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:768px){.sidebar{width:56px}.sidebar h2,.sidebar nav a span{display:none}.sidebar nav a{padding:10px;text-align:center}.content{padding:12px}}
+</style>
+</head>
+<body style="display:flex">
+<div class="sidebar">
+  <h2><img id="wbLogo" src="/logo" alt="logo"><span id="wbName">Workbench</span></h2>
+  <nav id="navMenu">
+    <div class="empty" style="padding:14px 16px;color:rgba(255,255,255,.4);font-size:12px">Loading...</div>
+  </nav>
+</div>
+<div class="content">
+  <div class="header">
+    <h1 id="pageTitle">Workbench</h1>
+    <div style="display:flex;align-items:center;gap:8px">
+      <label style="font-size:12px;color:var(--wb-muted-fg);margin:0">Theme</label>
+      <select id="themeSelect" style="width:auto;min-width:120px" onchange="changeTheme(this.value)">
+        <option value="classic">Classic</option>
+        <option value="tech">Tech</option>
+        <option value="commercial">Commercial</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ====== SCRIPTS ====== -->
+  <div id="pane-scripts" class="tab-pane active"><div id="scriptsApp"><div class="empty">Loading scripts...</div></div></div>
+
+  <!-- ====== SCHEDULED ====== -->
+  <div id="pane-scheduled" class="tab-pane">
+    <div class="schedule-form">
+      <h3 style="margin-bottom:10px;text-transform:none;font-size:14px;color:var(--wb-fg)">Schedule a Script</h3>
+      <div class="form-row">
+        <div><label>Script</label><select id="schScript"></select></div>
+        <div><label>Interval</label><select id="schInterval" onchange="toggleSchTime()">
+          <option value="hourly">Every Hour</option><option value="daily" selected>Daily</option><option value="weekly">Weekly</option>
+        </select></div>
+        <div id="schTimeRow"><label>Time</label><input type="time" id="schTime" value="02:00"></div>
+        <div id="schDayRow" style="display:none"><label>Weekday</label><select id="schDay">
+          <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+          <option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option>
+        </select></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn btn-primary" onclick="addSchedule()">+ Add</button></div>
+      </div>
+      <div id="schStatus" style="font-size:12px;color:var(--wb-muted-fg);margin-top:4px"></div>
+    </div>
+    <div id="taskList"><div class="empty">No scheduled tasks.</div></div>
+  </div>
+
+  <!-- ====== SERVER ====== -->
+  <div id="pane-server" class="tab-pane"><div class="empty">Loading...</div></div>
+</div>
+
+<!-- ====== MODAL ====== -->
+<div class="modal" id="modal"><div class="modal-box">
+  <h3 id="modalTitle">Details</h3>
+  <div id="modalBody"></div>
+  <div style="margin-top:12px;text-align:right"><button class="btn btn-outline" onclick="closeModal()">Close</button></div>
+</div></div>
+
+<script>
+// ====== Globals ======
+let activeSource = null;
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ====== Theme / branding (loaded from /api/config) ======
+function applyConfig(cfg) {
+  if (!cfg) return;
+  const theme = cfg.theme || 'classic';
+  document.documentElement.dataset.theme = theme;
+  const sel = document.getElementById('themeSelect');
+  if (sel) sel.value = theme;
+  // Remember the configured startup menu for buildNav().
+  window.WB_STARTUP_MENU = cfg.startup_menu || '';
+  if (cfg.workbench_name) {
+    document.getElementById('wbName').textContent = cfg.workbench_name;
+    document.title = cfg.workbench_name;
+    document.getElementById('pageTitle').textContent = cfg.workbench_name;
+  }
+  // Logo is served at /logo and already reflects the configured logo_path.
+}
+
+// Pick which nav item to open at startup (configurable from the Settings run).
+// Matches a script folder name or a tab id; falls back to the first item.
+function pickStartupMenu(nav) {
+  const want = (window.WB_STARTUP_MENU || '').trim();
+  const items = Array.from(nav.querySelectorAll('a'));
+  if (want) {
+    for (const a of items) {
+      if (a.dataset.folder === want || a.dataset.tab === want) return a;
+    }
+  }
+  return items[0];
+}
+function changeTheme(t) {
+  document.documentElement.dataset.theme = t;
+  fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({theme:t})}).catch(()=>{});
+}
+// Config first, then build the nav so the startup menu is honoured.
+fetch('/api/config').then(r=>r.json())
+  .then(cfg => { applyConfig(cfg); buildNav(); })
+  .catch(()=>{ document.documentElement.dataset.theme='classic'; buildNav(); });
+
+// ====== Tab routing (delegated; nav built dynamically from /api/folders) ======
+document.getElementById('navMenu').addEventListener('click', e => {
+  const el = e.target.closest('[data-tab]');
+  if (!el) return;
+  e.preventDefault();
+  const folder = el.dataset.folder;            // set only on folder nav items
+  document.querySelectorAll('#navMenu a').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  if (folder) {
+    document.getElementById('pane-scripts').classList.add('active');
+    document.getElementById('pageTitle').textContent = el.textContent.trim();
+    loadScripts(folder);
+    return;
+  }
+  const pane = document.getElementById('pane-' + el.dataset.tab);
+  if (pane) pane.classList.add('active');
+  document.getElementById('pageTitle').textContent = el.textContent.trim();
+  if (el.dataset.tab === 'scheduled') loadScheduled();
+  if (el.dataset.tab === 'server') loadServer();
+});
+
+// Build the left menu: one entry per script folder + Scheduled / Server
+function buildNav() {
+  const nav = document.getElementById('navMenu');
+  fetch('/api/folders').then(r => r.json()).then(data => {
+    const folders = (data.folders || []).slice().sort((a, b) => a.order - b.order);
+    let html = folders.map(f => '<a href="#" data-tab="scripts" data-folder="' + esc(f.name) + '">📁 ' + esc(f.name) + '</a>').join('');
+    html += '<a href="#" data-tab="scheduled">⏰ Scheduled</a>';
+    html += '<a href="#" data-tab="server">🖥 Server</a>';
+    nav.innerHTML = html;
+    const target = pickStartupMenu(nav);
+    if (target) target.click();         // open the configured startup menu
+  }).catch(() => {
+    nav.innerHTML = '<div class="empty" style="padding:14px 16px;color:rgba(255,255,255,.4);font-size:12px">Failed to load menu</div>';
+  });
+}
+
+// ====== Scripts (grouped by folder / feature module) ======
+function loadScripts(onlyFolder) {
+  const app = document.getElementById('scriptsApp');
+  fetch('/api/folders').then(r=>r.json()).then(data => {
+    let folders = data.folders || [];
+    if (onlyFolder) folders = folders.filter(f => f.name === onlyFolder);
+    if (!folders.length) { app.innerHTML = '<div class="empty">No scripts found.</div>'; return; }
+    let html = '';
+    let cardIndex = 0;
+    folders.forEach(folder => {
+      const items = folder.scripts || [];
+      html += `<div class="folder-head" onclick="const n=this.nextElementSibling;n.style.display=n.style.display==='none'?'':'none';this.querySelector('.toggle-icon').textContent=n.style.display==='none'?'▶':'▼'">
+        <span class="toggle-icon" style="display:inline-block;width:16px;font-size:10px">▼</span>
+        <span style="margin-right:2px">📁</span>${esc(folder.name)} <span class="badge" style="background:var(--wb-accent);color:#fff;margin-left:4px">${items.length}</span></div>
+      <div class="folder-body">`;
+      if (!items.length) {
+        html += '<div class="folder-empty">No runnable scripts in this folder.</div>';
+      }
+      items.forEach(s => {
+        if (s.type === 'html') {
+          html += `<div class="script-card" data-idx="${cardIndex++}">
+          <div class="script-header"><span>📄 ${esc(s.label)}</span><span class="badge">${esc(s.filename)}</span></div>
+          <div class="script-body">
+            <div style="margin-top:8px">
+              <a class="btn btn-primary btn-sm" target="_blank" href="/api/reports/view/${encodeURIComponent(s.filename)}">Open Report</a>
+            </div>
+          </div>
+        </div>`;
+          return;
+        }
+        html += `<div class="script-card" data-idx="${cardIndex++}">
+          <div class="script-header" onclick="this.parentElement.classList.toggle('open')">
+            <span>${esc(s.label)}</span>
+            <span class="badge">${esc(s.filename)}</span>
+          </div>
+          <div class="script-body">
+            <div class="args-wrap"></div>
+            <div style="margin-top:8px">
+              <button class="btn btn-primary btn-sm" onclick="runScript('${esc(s.filename)}', this)">Run</button>
+              <button class="btn btn-sm btn-outline" onclick="toggleRuns('${esc(s.filename)}', this)">History</button>
+              <span class="run-status" style="font-size:11px;color:var(--wb-muted-fg);margin-left:6px"></span>
+            </div>
+            <div class="output-window" data-script="${esc(s.filename)}"></div>
+            <div class="runs-window"></div>
+          </div>
+        </div>`;
+      });
+      if (folder.description_html) {
+        html += '<div class="folder-desc">' + folder.description_html + '</div>';
+      }
+      html += '</div>';
+    });
+    app.innerHTML = '<div class="scripts-list">' + html + '</div>';
+
+    // --- parameter persistence helpers (remember last selection per script) ---
+    function wbArgKey(fn, dest) { return 'wb_arg_' + fn + '_' + dest; }
+    function wbRestoreSelect(sel, key) {
+      const sv = localStorage.getItem(key);
+      if (sv !== null && Array.prototype.some.call(sel.options, o => o.value === sv)) sel.value = sv;
+    }
+
+    cardIndex = 0;
+    folders.forEach(folder => {
+      (folder.scripts||[]).forEach(s => {
+        const card = app.querySelector('.script-card[data-idx="' + cardIndex++ + '"]');
+        if (!card) return;
+        const argsWrap = card.querySelector('.args-wrap');
+        s.args.forEach(a => {
+          const name = a.names?.[0] || a.dest;
+          if (a.is_file) {
+            argsWrap.innerHTML += `<div class="arg-row">
+              <label for="a-${esc(a.dest)}">${esc(name)}</label>
+              <div class="wrap">
+                <select id="a-${esc(a.dest)}" data-dest="${esc(a.dest)}" data-file="1" data-default="${esc(a.default ? String(a.default) : '')}">
+                  <option value="">-- select file --</option>
+                </select>
+                <div class="help">${esc(a.help)}</div>
+              </div>
+            </div>`;
+          } else if (a.type === 'flag') {
+            argsWrap.innerHTML += `<div class="arg-row" style="margin-bottom:6px">
+              <label style="min-width:auto;display:flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" data-dest="${esc(a.dest)}" ${a.default ? 'checked' : ''}> ${esc(name)}
+              </label>
+              <div class="help" style="flex:1">${esc(a.help)}</div>
+            </div>`;
+          } else {
+            const inputType = a.type === 'date' ? 'date' : a.type === 'number' ? 'number' : 'text';
+            argsWrap.innerHTML += `<div class="arg-row">
+              <label for="a-${esc(a.dest)}">${esc(name)}</label>
+              <div class="wrap">
+                <input type="${inputType}" id="a-${esc(a.dest)}" data-dest="${esc(a.dest)}" placeholder="${esc(a.help)}" ${a.default ? 'value="'+esc(String(a.default))+'"' : ''}>
+                <div class="help">${esc(a.help)}</div>
+              </div>
+            </div>`;
+          }
+        });
+        // Populate file pickers for this card from the server-side file list.
+        const fileSelects = card.querySelectorAll('select[data-file]');
+
+        // Auto-remember every parameter per script (last choice wins).
+        card.querySelectorAll('[data-dest]').forEach(ctrl => {
+          const dest = ctrl.getAttribute('data-dest');
+          if (dest === 'dir') return;
+          const key = wbArgKey(s.filename, dest);
+          const saved = localStorage.getItem(key);
+          if (saved !== null) {
+            if (ctrl.type === 'checkbox') ctrl.checked = (saved === 'true');
+            else if (!ctrl.hasAttribute('data-file')) ctrl.value = saved;
+          }
+          const saveVal = () => localStorage.setItem(key,
+            ctrl.type === 'checkbox' ? String(ctrl.checked) : ctrl.value);
+          ctrl.addEventListener('change', saveVal);
+          if (ctrl.type && ctrl.type !== 'checkbox' && !ctrl.hasAttribute('data-file')) {
+            ctrl.addEventListener('input', saveVal);
+          }
+        });
+
+        // Data Folder text box: remember the folder per script (localStorage),
+        // restore it on load, and re-point the file pickers when it changes.
+        const dirInput = argsWrap.querySelector('input[data-dest="dir"]');
+        const dirKey = 'wb_dir_' + s.filename;
+        let dirVal = '';
+        if (dirInput) {
+          dirVal = (localStorage.getItem(dirKey) || '').trim();
+          if (dirVal) dirInput.value = dirVal;
+          dirInput.addEventListener('input', () => localStorage.setItem(dirKey, dirInput.value));
+          dirInput.addEventListener('change', () => {
+            const d = dirInput.value.trim();
+            localStorage.setItem(dirKey, d);
+            const qs = '/api/script-files?script=' + encodeURIComponent(s.filename) +
+                       (d ? '&dir=' + encodeURIComponent(d) : '');
+            fetch(qs).then(r => r.json()).then(j => {
+              const files = j.files || [];
+              fileSelects.forEach(sel => {
+                const dflt = sel.getAttribute('data-default');
+                sel.innerHTML = '<option value="">-- select file --</option>' +
+                  files.map(f => `<option value="${esc(f)}"${dflt && f === dflt ? ' selected' : ''}>${esc(f)}</option>`).join('');
+                wbRestoreSelect(sel, wbArgKey(s.filename, sel.getAttribute('data-dest')));
+              });
+            }).catch(() => {});
+          });
+        }
+        if (fileSelects.length) {
+          const qs = '/api/script-files?script=' + encodeURIComponent(s.filename) +
+                     (dirVal ? '&dir=' + encodeURIComponent(dirVal) : '');
+          fetch(qs).then(r => r.json())
+            .then(j => {
+              const files = j.files || [];
+              fileSelects.forEach(sel => {
+                const dflt = sel.getAttribute('data-default');
+                sel.innerHTML = '<option value="">-- select file --</option>' +
+                  files.map(f => `<option value="${esc(f)}"${dflt && f === dflt ? ' selected' : ''}>${esc(f)}</option>`).join('');
+                wbRestoreSelect(sel, wbArgKey(s.filename, sel.getAttribute('data-dest')));
+              });
+            })
+            .catch(() => {});
+        }
+      });
+    });
+  }).catch(() => {
+    app.innerHTML = '<div class="empty">Failed to load scripts.</div>';
+  });
+}
+
+function getScriptArgs(card) {
+  const args = {};
+  card.querySelectorAll('[data-dest]').forEach(el => {
+    const key = el.getAttribute('data-dest');
+    args[key] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  return args;
+}
+
+function runScript(filename, btn) {
+  const card = btn.closest('.script-card');
+  const output = card.querySelector('.output-window');
+  const status = card.querySelector('.run-status');
+  if (activeSource) { activeSource.close(); activeSource = null; }
+  output.classList.add('show');
+  output.innerHTML = '';
+  btn.disabled = true;
+  status.innerHTML = '<span class="loading"></span> Running...';
+  const args = getScriptArgs(card);
+  fetch('/api/run', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    script:filename, args
+  })})
+    .then(async res => {
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, {stream:true});
+        buf.split('\n').filter(l => l.startsWith('data: ')).forEach(line => {
+          try {
+            const d = JSON.parse(line.slice(6));
+            const div = document.createElement('div');
+            div.className = d.type === 'exit' ? 'exit' : d.type === 'error' ? 'error' : '';
+            div.textContent = d.type === 'exit' ? '\nExit code: ' + d.code : d.text;
+            output.appendChild(div);
+            output.scrollTop = output.scrollHeight;
+          } catch(e) {}
+        });
+        buf = buf.split('\n').pop() || '';
+      }
+    }).catch(err => {
+      const div = document.createElement('div'); div.className='error'; div.textContent='Error: '+err.message; output.appendChild(div);
+    }).finally(() => { btn.disabled = false; status.textContent = ''; });
+}
+
+function toggleRuns(filename, btn) {
+  const card = btn.closest('.script-card');
+  const win = card.querySelector('.runs-window');
+  if (win.dataset.open === '1') {
+    win.style.display = 'none';
+    win.dataset.open = '0';
+    btn.classList.add('btn-outline');
+    return;
+  }
+  btn.classList.remove('btn-outline');
+  win.style.display = 'block';
+  win.dataset.open = '1';
+  win.innerHTML = '<div class="loading" style="font-size:11px;color:var(--wb-muted-fg)">Loading history...</div>';
+  fetch('/api/scripts/' + encodeURIComponent(filename) + '/runs')
+    .then(r => r.json())
+    .then(j => {
+      const runs = j.runs || [];
+      if (!runs.length) {
+        win.innerHTML = '<div style="font-size:11px;color:var(--wb-muted-fg);padding:4px 0">No previous runs.</div>';
+        return;
+      }
+      let html = '<div style="font-size:11px;color:var(--wb-muted-fg);padding:2px 0">Last ' + runs.length + ' run(s):</div>';
+      runs.slice().reverse().forEach(run => {
+        const rc = run.exit_code;
+        const rcCls = rc === 0 ? 'badge-completed' : 'badge-voided';
+        const ts = (run.timestamp || '').replace('T', ' ');
+        html += '<div style="border-top:1px solid var(--wb-border);padding:4px 0">'
+              + '<span class="badge ' + rcCls + '">exit ' + rc + '</span> '
+              + '<span style="font-size:11px;color:var(--wb-muted-fg)">' + esc(ts) + '</span>'
+              + '<pre style="white-space:pre-wrap;word-break:break-all;margin:4px 0 0;font-size:11px;color:#333;max-height:160px;overflow:auto">' + esc(run.output || '') + '</pre>'
+              + '</div>';
+      });
+      win.innerHTML = html;
+    })
+    .catch(err => { win.innerHTML = '<div class="error" style="font-size:11px">Error: ' + esc(err.message) + '</div>'; });
+}
+
+// ====== Scheduled Tasks ======
+function toggleSchTime() {
+  const v = document.getElementById('schInterval').value;
+  document.getElementById('schTimeRow').style.display = v === 'hourly' ? 'none' : 'block';
+  document.getElementById('schDayRow').style.display = v === 'weekly' ? 'block' : 'none';
+}
+
+function loadScheduled() {
+  fetch('/api/scheduled-tasks').then(r=>r.json()).then(tasks => {
+    const el = document.getElementById('taskList');
+    if (!tasks.length) { el.innerHTML = '<div class="empty">No scheduled tasks.</div>'; return; }
+    let html = '<div class="task-list">';
+    tasks.forEach(t => {
+      const lr = t.last_run ? new Date(t.last_run).toLocaleString() : 'Never';
+      const nr = t.next_run ? new Date(t.next_run).toLocaleString() : '-';
+      html += `<div class="task-item">
+        <div class="info">
+          <div class="name">${esc(t.label||t.script)}</div>
+          <div class="meta">${esc(t.script)} | ${t.schedule.type} | Last: ${lr} | Next: ${nr} | <span style="color:${t.last_exit_code===0?'#059669':'#dc2626'}">Exit: ${t.last_exit_code??'-'}</span></div>
+          <div class="meta" style="font-size:10px">Args: ${JSON.stringify(t.args)}</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm btn-primary" onclick="runNow('${t.id}')">Run</button>
+          <button class="btn btn-sm ${t.status==='active'?'btn-outline':'btn-success'}" onclick="toggleTask('${t.id}')">${t.status==='active'?'Pause':'Resume'}</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteTask('${t.id}')">Del</button>
+          <button class="btn btn-sm btn-outline" onclick="viewLogs('${t.id}')">Logs</button>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    el.innerHTML = html;
+  });
+  fetch('/api/scripts').then(r=>r.json()).then(scripts => {
+    const sel = document.getElementById('schScript');
+    const nn = (scripts || []).filter(s => /^(\d)/.test(s.filename.split('/').pop()));   // basename starts with digits
+    sel.innerHTML = '<option value="" style="color:#333;background:#fff">-- Select --</option>' +
+      nn.map(s => '<option value="'+esc(s.filename)+'" style="color:#333;background:#fff">'+esc(s.label)+' ('+esc(s.filename)+')</option>').join('');
+  });
+}
+
+function addSchedule() {
+  const script = document.getElementById('schScript').value;
+  if (!script) return;
+  const interval = document.getElementById('schInterval').value;
+  const schedule = {type: interval};
+  if (interval !== 'hourly') {
+    const t = document.getElementById('schTime').value;
+    if (t) { schedule.hour = parseInt(t.split(':')[0]); schedule.minute = parseInt(t.split(':')[1]); }
+  }
+  if (interval === 'weekly') schedule.weekday = parseInt(document.getElementById('schDay').value);
+  document.getElementById('schStatus').innerHTML = '<span class="loading"></span> Adding...';
+  fetch('/api/scheduled-tasks', {method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({script, schedule, label: script.replace(/\d+_/,'').replace('.py',''), args:{}})
+  }).then(r=>r.json()).then(() => { document.getElementById('schStatus').textContent = 'Task created!'; loadScheduled(); });
+}
+
+function runNow(id) { fetch('/api/scheduled-tasks/'+id+'/run-now', {method:'POST'}); document.getElementById('schStatus').textContent = 'Started!'; }
+function toggleTask(id) {
+  fetch('/api/scheduled-tasks').then(r=>r.json()).then(tasks => {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    fetch('/api/scheduled-tasks/'+id, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status: t.status === 'active' ? 'paused' : 'active'})})
+    .then(() => loadScheduled());
+  });
+}
+function deleteTask(id) { if (!confirm('Delete?')) return; fetch('/api/scheduled-tasks/'+id, {method:'DELETE'}).then(() => loadScheduled()); }
+function viewLogs(id) {
+  fetch('/api/scheduled-tasks/'+id+'/logs').then(r=>r.json()).then(logs => {
+    document.getElementById('modalTitle').textContent = 'Execution Logs';
+    const body = document.getElementById('modalBody');
+    if (!logs.length) { body.innerHTML = '<p style="color:var(--wb-muted-fg)">No logs.</p>'; }
+    else {
+      let html = '';
+      logs.slice(-10).reverse().forEach(l => {
+        html += `<div style="margin-bottom:6px;font-size:12px">
+          <div style="color:var(--wb-muted-fg)">${new Date(l.timestamp).toLocaleString()} — Exit: <span style="color:${l.exit_code===0?'#059669':'#dc2626'}">${l.exit_code}</span></div>
+          <div class="log-view show">${esc(l.output||'(empty)')}</div>
+        </div>`;
+      });
+      body.innerHTML = html;
+    }
+    document.getElementById('modal').classList.add('show');
+  });
+}
+
+// ====== Server ======
+function loadServer() {
+  fetch('/api/server/status').then(r=>r.json()).then(info => {
+    const el = document.getElementById('pane-server');
+    let html = '<div class="card"><table class="srv-info">';
+    Object.entries(info).forEach(([k,v]) => {
+      html += `<tr><td>${k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</td><td class="val">${esc(String(v))}</td></tr>`;
+    });
+    html += '</table></div>';
+    el.innerHTML = html;
+  });
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+document.getElementById('modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+// Auto-load initial panes
+// NOTE: buildNav() is triggered once /api/config resolves, so the configured
+// startup menu can be opened instead of always the first item.
+loadScheduled();
+loadServer();
+</script>
+</body>
+</html>
